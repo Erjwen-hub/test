@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تقنية اليمن</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23174ea6'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='Arial,sans-serif' font-weight='bold' font-size='26'%3EYT%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+    <header class="navbar" id="navbar">
+        <button class="brand" id="brand-button" data-view="products" aria-label="العودة إلى المتجر">
+            <span class="brand-mark" aria-hidden="true">
+                <svg class="brand-emblem" viewBox="0 0 64 64" fill="none">
+                    <path class="emblem-circuit" d="M8 23h9v-8h8M56 22h-8v-7h-7M8 42h9v8h8M56 42h-8v8h-7" />
+                    <circle class="emblem-node node-one" cx="8" cy="23" r="2.5" />
+                    <circle class="emblem-node node-two" cx="56" cy="22" r="2.5" />
+                    <circle class="emblem-node node-three" cx="8" cy="42" r="2.5" />
+                    <circle class="emblem-node node-four" cx="56" cy="42" r="2.5" />
+                    <path class="emblem-wifi wifi-one" d="M22 13c5.8-4.8 14.2-4.8 20 0" />
+                    <path class="emblem-wifi wifi-two" d="M27 17c2.9-2.3 7.1-2.3 10 0" />
+                    <rect class="emblem-screen" x="18" y="23" width="28" height="22" rx="3.5" />
+                    <path class="emblem-base" d="M14 48h36l-4 4H18l-4-4Z" />
+                    <path class="emblem-power-halo" d="M32 28v8m-6-4a7 7 0 1 0 12 0" />
+                    <path class="emblem-power" d="M32 28v8m-6-4a7 7 0 1 0 12 0" />
+                </svg>
+            </span>
+            <span id="brand-name">تقنية اليمن</span>
+        </button>
+        <button class="menu-button" id="menu-button" aria-label="فتح القائمة" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <nav id="main-nav" aria-label="التنقل الرئيسي">
+            <button class="nav-link active" id="nav-home" data-view="products">الرئيسية</button>
+            <button class="nav-link" id="nav-products" data-action="browse">المنتجات</button>
+            <button class="nav-link cart-link" data-view="cart">
+                <span id="nav-cart-label">السلة</span>
+                <span id="cart-count" class="cart-count">0</span>
+            </button>
+            <label class="language-selector" id="language-selector">
+                <span aria-hidden="true">🌐</span>
+                <select id="language-select" aria-label="اختر اللغة">
+                    <option value="ar" selected>العربية</option>
+                    <option value="en">English</option>
+                </select>
+            </label>
+            <button class="nav-link" id="theme-toggle" type="button" aria-label="تفعيل الوضع الداكن" aria-pressed="false">
+                🌙 الوضع الداكن
+            </button>
+            <button class="nav-link" id="background-settings-toggle" type="button" aria-label="إعدادات الخلفية" aria-expanded="false">
+                🎨
+            </button>
+            <span id="auth-links"></span>
+        </nav>
+    </header>
+
+    <main class="container">
+        <div id="message" class="message hidden"></div>
+        <section id="products-view"></section>
+        <section id="auth-view" class="hidden"></section>
+        <section id="cart-view" class="hidden"></section>
+        <section id="orders-view" class="hidden"></section>
+        <section id="admin-view" class="hidden"></section>
+    </main>
+    <aside id="background-settings-panel" class="background-settings-panel hidden" aria-label="إعدادات الخلفية">
+        <div class="background-settings-heading">
+            <strong id="background-settings-title">إعدادات الخلفية</strong>
+            <button id="background-settings-close" type="button" aria-label="إغلاق">×</button>
+        </div>
+        <div id="background-theme-list" class="background-theme-list"></div>
+    </aside>
+    <div id="comparison-bar" class="comparison-bar hidden" aria-live="polite"></div>
+    <div id="assistant-widget" class="assistant-widget"></div>
+
+    <script src="/src/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="حاسوب محمول">
+  <defs>
+    <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#60a5fa"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="160" cy="208" rx="122" ry="11" fill="#b6c3d8" opacity=".55"/>
+  <rect x="48" y="38" width="224" height="145" rx="13" fill="#1e293b"/>
+  <rect x="59" y="49" width="202" height="123" rx="7" fill="url(#screen)"/>
+  <circle cx="160" cy="43" r="2.5" fill="#94a3b8"/>
+  <path d="M88 172h144l24 28H64z" fill="#cbd5e1"/>
+  <path d="M64 200h192c0 8-8 13-16 13H80c-8 0-16-5-16-13z" fill="#94a3b8"/>
+  <rect x="130" y="183" width="60" height="7" rx="3" fill="#64748b"/>
+  <path d="M82 147l38-38 28 25 31-45 57 58z" fill="#dbeafe" opacity=".9"/>
+</svg>

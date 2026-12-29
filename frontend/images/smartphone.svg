@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240" role="img" aria-label="هاتف ذكي">
+  <defs>
+    <linearGradient id="b" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#1e293b"/>
+      <stop offset="1" stop-color="#0f172a"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="160" cy="213" rx="86" ry="10" fill="#b6c3d8" opacity=".55"/>
+  <rect x="105" y="18" width="110" height="188" rx="24" fill="url(#b)" transform="rotate(-8 160 112)"/>
+  <rect x="114" y="30" width="92" height="160" rx="17" fill="#dbeafe" transform="rotate(-8 160 112)"/>
+  <circle cx="159" cy="44" r="4" fill="#64748b" transform="rotate(-8 160 112)"/>
+  <circle cx="142" cy="73" r="13" fill="#3b82f6" opacity=".85"/>
+  <circle cx="174" cy="102" r="24" fill="#60a5fa" opacity=".8"/>
+  <path d="M128 137c18-22 35-20 50-1 10 13 24 15 38 4v40H120z" fill="#93c5fd"/>
+</svg>

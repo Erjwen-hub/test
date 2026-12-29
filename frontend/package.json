@@ -1,0 +1,12 @@
+{
+  "name": "yemen-technology-frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "php -S 127.0.0.1:5173 -t .",
+    "preview": "php -S 127.0.0.1:5173 -t .",
+    "check": "node --check src/app.js",
+    "build": "node --check src/app.js"
+  }
+}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#082e37"/><stop offset="1" stop-color="#208b8a"/></linearGradient>
+    <linearGradient id="cup" x2="0" y2="1"><stop stop-color="#283e43"/><stop offset="1" stop-color="#0b181d"/></linearGradient>
+  </defs>
+  <rect width="900" height="600" rx="36" fill="url(#bg)"/>
+  <path d="M0 435Q240 320 460 448t440-25v177H0z" fill="#a2fff0" opacity=".12"/>
+  <path d="M296 326V250a154 154 0 0 1 308 0v76" fill="none" stroke="#a9d8d4" stroke-width="32" stroke-linecap="round"/>
+  <rect x="273" y="276" width="112" height="172" rx="46" fill="url(#cup)" stroke="#71b4af" stroke-width="7"/>
+  <rect x="515" y="276" width="112" height="172" rx="46" fill="url(#cup)" stroke="#71b4af" stroke-width="7"/>
+  <rect x="293" y="299" width="73" height="126" rx="32" fill="#15272b"/>
+  <rect x="535" y="299" width="73" height="126" rx="32" fill="#15272b"/>
+  <text x="450" y="500" fill="#efffff" font-family="Arial,sans-serif" font-size="30" font-weight="700" text-anchor="middle">QUIETCOMFORT ULTRA</text>
+  <text x="450" y="540" fill="#adf5ed" font-family="Arial,sans-serif" font-size="18" letter-spacing="4" text-anchor="middle">BOSE · 2ND GEN</text>
+</svg>
