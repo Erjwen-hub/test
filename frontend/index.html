@@ -9,24 +9,30 @@
 </head>
 <body>
     <header class="navbar" id="navbar">
-        <button class="brand" id="brand-button" data-view="products" aria-label="العودة إلى المتجر">
-            <span class="brand-mark" aria-hidden="true">
-                <svg class="brand-emblem" viewBox="0 0 64 64" fill="none">
-                    <path class="emblem-circuit" d="M8 23h9v-8h8M56 22h-8v-7h-7M8 42h9v8h8M56 42h-8v8h-7" />
-                    <circle class="emblem-node node-one" cx="8" cy="23" r="2.5" />
-                    <circle class="emblem-node node-two" cx="56" cy="22" r="2.5" />
-                    <circle class="emblem-node node-three" cx="8" cy="42" r="2.5" />
-                    <circle class="emblem-node node-four" cx="56" cy="42" r="2.5" />
-                    <path class="emblem-wifi wifi-one" d="M22 13c5.8-4.8 14.2-4.8 20 0" />
-                    <path class="emblem-wifi wifi-two" d="M27 17c2.9-2.3 7.1-2.3 10 0" />
-                    <rect class="emblem-screen" x="18" y="23" width="28" height="22" rx="3.5" />
-                    <path class="emblem-base" d="M14 48h36l-4 4H18l-4-4Z" />
-                    <path class="emblem-power-halo" d="M32 28v8m-6-4a7 7 0 1 0 12 0" />
-                    <path class="emblem-power" d="M32 28v8m-6-4a7 7 0 1 0 12 0" />
-                </svg>
-            </span>
-            <span id="brand-name">تقنية اليمن</span>
-        </button>
+        <div class="navbar-start">
+            <button class="brand" id="brand-button" data-view="products" aria-label="العودة إلى المتجر">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg class="brand-emblem" viewBox="0 0 64 64" fill="none">
+                        <path class="emblem-circuit" d="M8 23h9v-8h8M56 22h-8v-7h-7M8 42h9v8h8M56 42h-8v8h-7" />
+                        <circle class="emblem-node node-one" cx="8" cy="23" r="2.5" />
+                        <circle class="emblem-node node-two" cx="56" cy="22" r="2.5" />
+                        <circle class="emblem-node node-three" cx="8" cy="42" r="2.5" />
+                        <circle class="emblem-node node-four" cx="56" cy="42" r="2.5" />
+                        <path class="emblem-wifi wifi-one" d="M22 13c5.8-4.8 14.2-4.8 20 0" />
+                        <path class="emblem-wifi wifi-two" d="M27 17c2.9-2.3 7.1-2.3 10 0" />
+                        <rect class="emblem-screen" x="18" y="23" width="28" height="22" rx="3.5" />
+                        <path class="emblem-base" d="M14 48h36l-4 4H18l-4-4Z" />
+                        <path class="emblem-power-halo" d="M32 28v8m-6-4a7 7 0 1 0 12 0" />
+                        <path class="emblem-power" d="M32 28v8m-6-4a7 7 0 1 0 12 0" />
+                    </svg>
+                </span>
+                <span id="brand-name">تقنية اليمن</span>
+            </button>
+            <div class="nav-history-controls" id="nav-history-controls" role="group" aria-label="التنقل بين الصفحات">
+                <button class="nav-link nav-history-button" id="nav-history-back" type="button" aria-label="رجوع" title="رجوع" disabled>→</button>
+                <button class="nav-link nav-history-button" id="nav-history-forward" type="button" aria-label="تقدم" title="تقدم" disabled>←</button>
+            </div>
+        </div>
         <button class="menu-button" id="menu-button" aria-label="فتح القائمة" aria-expanded="false">
             <span></span><span></span><span></span>
         </button>
@@ -37,13 +43,19 @@
                 <span id="nav-cart-label">السلة</span>
                 <span id="cart-count" class="cart-count">0</span>
             </button>
-            <label class="language-selector" id="language-selector">
-                <span aria-hidden="true">🌐</span>
-                <select id="language-select" aria-label="اختر اللغة">
-                    <option value="ar" selected>العربية</option>
-                    <option value="en">English</option>
-                </select>
-            </label>
+            <div class="language-selector" id="language-selector">
+                <button class="language-toggle" id="language-toggle" type="button" aria-label="اختر اللغة" aria-haspopup="listbox" aria-expanded="false" aria-controls="language-menu">
+                    <span class="language-toggle-label">
+                        <span aria-hidden="true">🌐</span>
+                        <span id="language-current">العربية</span>
+                    </span>
+                    <span class="language-caret" aria-hidden="true">▾</span>
+                </button>
+                <div class="language-menu hidden" id="language-menu" role="listbox" aria-label="اختر اللغة">
+                    <button class="language-option active" type="button" role="option" data-lang="ar" aria-selected="true">العربية</button>
+                    <button class="language-option" type="button" role="option" data-lang="en" aria-selected="false">English</button>
+                </div>
+            </div>
             <button class="nav-link" id="theme-toggle" type="button" aria-label="تفعيل الوضع الداكن" aria-pressed="false">
                 🌙 الوضع الداكن
             </button>

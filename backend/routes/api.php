@@ -20,19 +20,23 @@ Route::get('/products/{product}', [CatalogApiController::class, 'show']);
 Route::get('/assistant/status', [AssistantApiController::class, 'status']);
 Route::post('/assistant/chat', [AssistantApiController::class, 'chat']);
 
-Route::get('/cart', [CartApiController::class, 'index']);
 Route::get('/pricing', [CartApiController::class, 'pricing']);
-Route::post('/coupons/apply', [CartApiController::class, 'applyCoupon']);
-Route::post('/cart/{product}', [CartApiController::class, 'store']);
-Route::patch('/cart/{product}', [CartApiController::class, 'update']);
-Route::delete('/cart/{product}', [CartApiController::class, 'destroy']);
+Route::middleware('forbid.admin.purchase')->group(function () {
+    Route::get('/cart', [CartApiController::class, 'index']);
+    Route::post('/coupons/apply', [CartApiController::class, 'applyCoupon']);
+    Route::post('/cart/{product}', [CartApiController::class, 'store']);
+    Route::patch('/cart/{product}', [CartApiController::class, 'update']);
+    Route::delete('/cart/{product}', [CartApiController::class, 'destroy']);
+});
 Route::get('/user', [AuthApiController::class, 'user']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthApiController::class, 'logout']);
-    Route::get('/orders', [OrderApiController::class, 'index']);
-    Route::get('/orders/{order}', [OrderApiController::class, 'show']);
-    Route::post('/checkout', [OrderApiController::class, 'store']);
+    Route::middleware('forbid.admin.purchase')->group(function () {
+        Route::get('/orders', [OrderApiController::class, 'index']);
+        Route::get('/orders/{order}', [OrderApiController::class, 'show']);
+        Route::post('/checkout', [OrderApiController::class, 'store']);
+    });
 
     Route::prefix('admin')->middleware('admin.permission:admin.access')->group(function () {
         Route::get('/dashboard', [AdminApiController::class, 'dashboard']);

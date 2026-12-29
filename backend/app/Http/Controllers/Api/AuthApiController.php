@@ -86,6 +86,7 @@ class AuthApiController extends Controller
             'role' => $user->role?->name,
             'permissions' => $user->role?->permissions->pluck('permission_name')->values() ?? [],
             'is_primary_admin' => $user->is_primary_admin,
+            'is_admin' => $user->isAdmin(),
         ];
     }
 }

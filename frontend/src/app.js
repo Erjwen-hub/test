@@ -8,6 +8,7 @@ const translations = {
         appTitle: 'تقنية اليمن', backToStore: 'العودة إلى المتجر', openMenu: 'فتح القائمة',
         navHome: 'الرئيسية', navProducts: 'المنتجات', navCart: 'السلة', navOrders: 'طلباتي',
         mainNavigation: 'التنقل الرئيسي',
+        navHistoryControls: 'التنقل بين الصفحات', navHistoryBack: 'رجوع', navHistoryForward: 'تقدم',
         navLogout: 'خروج', navLogin: 'دخول', navRegister: 'إنشاء حساب', navAdmin: 'الإدارة',
         switchLanguage: 'Switch language to English', themeLight: 'الوضع الفاتح', themeDark: 'الوضع الداكن',
         chooseLanguage: 'اختر اللغة',
@@ -25,6 +26,9 @@ const translations = {
         phonesEnglish: 'Phones', computersEnglish: 'Computers & Laptops',
         headphonesEnglish: 'Headphones', inStock: 'متوفر', outOfStock: 'غير متوفر',
         availableQuantity: 'الكمية المتاحة: {count}', unavailable: 'المنتج غير متوفر',
+        adminPurchaseBlocked: 'حساب المدير مخصّص لإدارة المتجر فقط ولا يُسمح له بإجراء عمليات الشراء.',
+        adminPurchaseBlockedShort: 'غير متاح لحساب المدير',
+        adminGoToPanel: 'الانتقال إلى لوحة الإدارة',
         compare: 'مقارنة', compareStart: 'ابدأ المقارنة', compareClear: 'مسح الكل',
         compareRemove: 'إزالة {name}', compareLimit: 'يمكنك مقارنة 3 أجهزة كحد أقصى.',
         compareSameCategory: 'اختر أجهزة من الفئة نفسها للمقارنة.', compareEmpty: 'اختر جهازين أو ثلاثة لبدء المقارنة.',
@@ -183,6 +187,7 @@ const translations = {
         appTitle: 'Yemen Technology', backToStore: 'Back to store', openMenu: 'Open menu',
         navHome: 'Home', navProducts: 'Products', navCart: 'Cart', navOrders: 'My orders',
         mainNavigation: 'Main navigation',
+        navHistoryControls: 'Navigate between pages', navHistoryBack: 'Back', navHistoryForward: 'Forward',
         navLogout: 'Log out', navLogin: 'Sign in', navRegister: 'Create account', navAdmin: 'Admin',
         switchLanguage: 'تغيير اللغة إلى العربية', themeLight: 'Light mode', themeDark: 'Dark mode',
         chooseLanguage: 'Choose language',
@@ -200,6 +205,9 @@ const translations = {
         phonesEnglish: 'Phones', computersEnglish: 'Computers & Laptops',
         headphonesEnglish: 'Headphones', inStock: 'In Stock', outOfStock: 'Out of Stock',
         availableQuantity: 'Available quantity: {count}', unavailable: 'Out of stock',
+        adminPurchaseBlocked: 'Administrator accounts are for store management only and cannot make purchases.',
+        adminPurchaseBlockedShort: 'Unavailable for admin',
+        adminGoToPanel: 'Go to admin dashboard',
         compare: 'Compare', compareStart: 'Start comparison', compareClear: 'Clear all',
         compareRemove: 'Remove {name}', compareLimit: 'You can compare up to 3 devices.',
         compareSameCategory: 'Choose devices from the same category.', compareEmpty: 'Select two or three devices to start.',
@@ -368,6 +376,10 @@ let currentProductId = null;
 let currentOrderId = null;
 let currentAuthMode = 'login';
 let currentAdminSection = 'overview';
+const internalHistory = [];
+let internalHistoryIndex = -1;
+let isNavigatingHistory = false;
+const MAX_INTERNAL_HISTORY = 50;
 let adminProducts = [];
 let adminCategories = [];
 let adminBrands = [];
@@ -772,6 +784,7 @@ async function loadComparisonView() {
 
     showView('products');
     currentView = 'comparison';
+    recordInternalHistory({ view: 'comparison' });
     setLoading('#products-view');
     await hydrateComparisonProducts();
     const products = comparisonIds.map(id => comparisonProducts.get(id)).filter(Boolean);
@@ -891,6 +904,89 @@ function setLoading(viewId) {
     `;
 }
 
+function getHistoryEntryKey(entry) {
+    if (!entry) return '';
+    return [
+        entry.view || '',
+        entry.productId ?? '',
+        entry.orderId ?? '',
+        entry.authMode ?? '',
+        entry.adminSection ?? '',
+        entry.search ?? '',
+        entry.page ?? '',
+        entry.categoryId ?? '',
+    ].join('|');
+}
+
+function updateHistoryButtons() {
+    const controls = document.querySelector('#nav-history-controls');
+    const backButton = document.querySelector('#nav-history-back');
+    const forwardButton = document.querySelector('#nav-history-forward');
+    const isRtl = currentLanguage === 'ar';
+
+    if (controls) controls.setAttribute('aria-label', t('navHistoryControls'));
+    if (backButton) {
+        backButton.textContent = isRtl ? '→' : '←';
+        backButton.setAttribute('aria-label', t('navHistoryBack'));
+        backButton.title = t('navHistoryBack');
+        backButton.disabled = internalHistoryIndex <= 0;
+    }
+    if (forwardButton) {
+        forwardButton.textContent = isRtl ? '←' : '→';
+        forwardButton.setAttribute('aria-label', t('navHistoryForward'));
+        forwardButton.title = t('navHistoryForward');
+        forwardButton.disabled = internalHistoryIndex < 0 || internalHistoryIndex >= internalHistory.length - 1;
+    }
+}
+
+function recordInternalHistory(entry) {
+    if (isNavigatingHistory) {
+        updateHistoryButtons();
+        return;
+    }
+    const key = getHistoryEntryKey(entry);
+    const currentEntry = internalHistoryIndex >= 0 ? internalHistory[internalHistoryIndex] : null;
+    if (currentEntry && getHistoryEntryKey(currentEntry) === key) {
+        updateHistoryButtons();
+        return;
+    }
+    internalHistory.splice(internalHistoryIndex + 1);
+    internalHistory.push(entry);
+    if (internalHistory.length > MAX_INTERNAL_HISTORY) {
+        internalHistory.shift();
+    }
+    internalHistoryIndex = internalHistory.length - 1;
+    updateHistoryButtons();
+}
+
+async function restoreHistoryEntry(entry) {
+    if (!entry) return;
+    if (entry.view === 'comparison') return loadComparisonView();
+    if (entry.view === 'product-detail' && entry.productId) return loadProduct(entry.productId);
+    if (entry.view === 'auth') return showAuth(entry.authMode || 'login');
+    if (entry.view === 'cart') return loadCart();
+    if (entry.view === 'checkout') return showCheckout();
+    if (entry.view === 'orders') return loadOrders();
+    if (entry.view === 'order-detail' && entry.orderId) return loadOrder(entry.orderId);
+    if (entry.view === 'admin') return loadAdminView(entry.adminSection || 'overview');
+    return loadProducts(entry.search ?? '', entry.page ?? 1, entry.categoryId ?? null);
+}
+
+async function navigateInternalHistory(delta) {
+    const targetIndex = internalHistoryIndex + delta;
+    if (targetIndex < 0 || targetIndex >= internalHistory.length) return;
+    internalHistoryIndex = targetIndex;
+    const entry = internalHistory[targetIndex];
+    isNavigatingHistory = true;
+    updateHistoryButtons();
+    try {
+        await restoreHistoryEntry(entry);
+    } finally {
+        isNavigatingHistory = false;
+        updateHistoryButtons();
+    }
+}
+
 function showView(name) {
     currentView = name;
     ['products', 'auth', 'cart', 'orders', 'admin'].forEach(view => {
@@ -910,6 +1006,20 @@ async function loadUser() {
         currentUser = null;
     }
     renderAuth();
+}
+
+function isAdminUser() {
+    return Boolean(currentUser && (currentUser.is_admin || currentUser.is_primary_admin || currentUser.role === 'admin'));
+}
+
+function renderAdminPurchaseNotice(className = '') {
+    if (!isAdminUser()) return '';
+    return `
+        <div class="admin-purchase-notice ${className}" role="status">
+            <span aria-hidden="true">🛡️</span>
+            <span>${escapeHtml(t('adminPurchaseBlocked'))}</span>
+        </div>
+    `;
 }
 
 function renderAuth() {
@@ -937,6 +1047,12 @@ async function loadProducts(search = currentSearch, page = 1, categoryId = curre
     currentProductId = null;
     currentCategoryId = currentSearch ? null : categoryId;
     showView('products');
+    recordInternalHistory({
+        view: 'products',
+        search: currentSearch,
+        page: currentPage,
+        categoryId: currentCategoryId,
+    });
     setLoading('#products-view');
 
     const params = new URLSearchParams();
@@ -1082,6 +1198,7 @@ async function loadProducts(search = currentSearch, page = 1, categoryId = curre
                 </div>
 
                 ${showCategoryLanding ? '' : `
+                ${renderAdminPurchaseNotice('admin-purchase-notice-catalog')}
                 <div class="product-grid">
                     ${products.length ? products.map(product => `
                         <article class="product-card">
@@ -1103,8 +1220,9 @@ async function loadProducts(search = currentSearch, page = 1, categoryId = curre
                                 <div class="product-footer">
                                     <p class="price">${formatPrice(product.selling_price)} <span>${t('currency')}</span></p>
                                     <button class="add-button add-to-cart" data-product-id="${product.id}"
-                                        ${product.quantity < 1 ? 'disabled' : ''}
-                                        aria-label="${product.quantity < 1 ? t('unavailable') : t('addProductToCart', { name: escapeHtml(product.name) })}">
+                                        ${product.quantity < 1 || isAdminUser() ? 'disabled' : ''}
+                                        title="${escapeHtml(isAdminUser() ? t('adminPurchaseBlockedShort') : (product.quantity < 1 ? t('unavailable') : t('addProductToCart', { name: product.name })))}"
+                                        aria-label="${escapeHtml(isAdminUser() ? t('adminPurchaseBlockedShort') : (product.quantity < 1 ? t('unavailable') : t('addProductToCart', { name: product.name })))}">
                                         ${product.quantity < 1 ? '×' : '+'}
                                     </button>
                                 </div>
@@ -1229,6 +1347,7 @@ async function loadProduct(productId) {
     showView('products');
     currentView = 'product-detail';
     currentProductId = productId;
+    recordInternalHistory({ view: 'product-detail', productId: Number(productId) });
     setLoading('#products-view');
     try {
         const data = await api('/products/' + productId);
@@ -1247,13 +1366,14 @@ async function loadProduct(productId) {
                     <p class="detail-description">${escapeHtml(product.description || t('missingDescription'))}</p>
                     <p class="detail-price">${formatPrice(product.selling_price)} <span>${t('currency')}</span></p>
                     ${renderStockStatus(product)}
+                    ${renderAdminPurchaseNotice()}
                     <div class="quantity-control">
-                        <button type="button" id="quantity-minus" aria-label="${t('decrease')}" ${product.quantity < 1 ? 'disabled' : ''}>−</button>
-                        <input id="product-quantity" type="number" value="1" min="1" max="${maxQty}" aria-label="${t('quantity')}" ${product.quantity < 1 ? 'disabled' : ''}>
-                        <button type="button" id="quantity-plus" aria-label="${t('increase')}" ${product.quantity < 1 ? 'disabled' : ''}>+</button>
+                        <button type="button" id="quantity-minus" aria-label="${t('decrease')}" ${product.quantity < 1 || isAdminUser() ? 'disabled' : ''}>−</button>
+                        <input id="product-quantity" type="number" value="1" min="1" max="${maxQty}" aria-label="${t('quantity')}" ${product.quantity < 1 || isAdminUser() ? 'disabled' : ''}>
+                        <button type="button" id="quantity-plus" aria-label="${t('increase')}" ${product.quantity < 1 || isAdminUser() ? 'disabled' : ''}>+</button>
                     </div>
-                    <button class="button detail-add-button" id="detail-add" ${product.quantity < 1 ? 'disabled' : ''}>
-                        ${product.quantity < 1 ? t('outOfStockNow') : t('addToCart')}
+                    <button class="button detail-add-button" id="detail-add" ${product.quantity < 1 || isAdminUser() ? 'disabled' : ''}>
+                        ${isAdminUser() ? t('adminPurchaseBlockedShort') : (product.quantity < 1 ? t('outOfStockNow') : t('addToCart'))}
                     </button>
                     <button class="button detail-compare-button ${comparisonIds.includes(product.id) ? 'selected' : ''}"
                         type="button" id="detail-compare">
@@ -1289,6 +1409,12 @@ async function loadProduct(productId) {
 
 async function browseCatalog() {
     showView('products');
+    recordInternalHistory({
+        view: 'products',
+        search: currentSearch,
+        page: currentPage,
+        categoryId: currentCategoryId,
+    });
     document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
     document.querySelector('.nav-link[data-action="browse"]')?.classList.add('active');
     if (!document.querySelector('#catalog')) {
@@ -1304,6 +1430,10 @@ async function browseCatalog() {
 }
 
 async function addToCart(productId, quantity = 1, triggerButton = null) {
+    if (isAdminUser()) {
+        showMessage(t('adminPurchaseBlocked'), 'error');
+        return;
+    }
     const previousText = triggerButton ? triggerButton.textContent : null;
     if (triggerButton) triggerButton.disabled = true;
     try {
@@ -1332,6 +1462,19 @@ function renderCartCount(data) {
 async function loadCart() {
     showView('cart');
     currentView = 'cart';
+    recordInternalHistory({ view: 'cart' });
+    if (isAdminUser()) {
+        renderCartCount({ items: [] });
+        document.querySelector('#cart-view').innerHTML = `
+            <div class="empty-state cart-empty">
+                <div class="empty-icon">🛡️</div>
+                <h1>${t('adminPurchaseBlockedShort')}</h1>
+                <p>${escapeHtml(t('adminPurchaseBlocked'))}</p>
+                <button class="button" data-view="admin">${t('adminGoToPanel')}</button>
+            </div>
+        `;
+        return;
+    }
     document.querySelector('#cart-view').innerHTML = `<div class="center-loading"><div class="spinner"></div><p>${t('cartUpdate')}</p></div>`;
     try {
         const data = await api('/cart');
@@ -1476,6 +1619,7 @@ async function removeFromCart(productId) {
 function showAuth(mode) {
     showView('auth');
     currentAuthMode = mode;
+    recordInternalHistory({ view: 'auth', authMode: mode });
     const isRegister = mode === 'register';
     document.querySelector('#auth-view').innerHTML = `
         <section class="auth-card">
@@ -1531,7 +1675,13 @@ async function submitAuth(mode, form) {
         const data = await api('/' + mode, { method: 'POST', body: JSON.stringify(payload) });
         currentUser = data.user;
         renderAuth();
+        renderAssistantWidget();
         showMessage(mode === 'register' ? t('registerSuccess') : t('loginSuccess'));
+        if (isAdminUser()) {
+            renderCartCount({ items: [] });
+            await loadProducts();
+            return;
+        }
         try {
             const cart = await api('/cart');
             renderCartCount(cart);
@@ -1554,6 +1704,7 @@ async function logout() {
         await api('/logout', { method: 'POST' });
         currentUser = null;
         renderAuth();
+        renderAssistantWidget();
         showMessage(t('logoutSuccess'));
         await loadProducts();
     } catch (error) {
@@ -1566,8 +1717,14 @@ function showCheckout() {
         showAuth('login');
         return;
     }
+    if (isAdminUser()) {
+        showMessage(t('adminPurchaseBlocked'), 'error');
+        loadCart();
+        return;
+    }
     showView('cart');
     currentView = 'checkout';
+    recordInternalHistory({ view: 'checkout' });
     document.querySelector('#cart-view').innerHTML = `
         <div class="checkout-progress" aria-label="${t('checkout')}">
             <div class="progress-step done"><span>1</span><p>${t('navCart')}</p></div>
@@ -1670,6 +1827,11 @@ function showCheckout() {
 
 async function submitCheckout(event) {
     event.preventDefault();
+    if (isAdminUser()) {
+        showMessage(t('adminPurchaseBlocked'), 'error');
+        loadCart();
+        return;
+    }
     const formData = new FormData(event.currentTarget);
     const payload = Object.fromEntries(formData.entries());
     if (!String(payload.recipient_name || '').trim()) {
@@ -1722,6 +1884,19 @@ async function loadOrders() {
     showView('orders');
     currentView = 'orders';
     currentOrderId = null;
+    recordInternalHistory({ view: 'orders' });
+    if (isAdminUser()) {
+        document.querySelector('#orders-view').innerHTML = `
+            <div class="empty-state cart-empty">
+                <div class="empty-icon">🛡️</div>
+                <h1>${t('adminPurchaseBlockedShort')}</h1>
+                <p>${escapeHtml(t('adminPurchaseBlocked'))}</p>
+                <button class="button" id="admin-open-orders">${t('adminGoToPanel')}</button>
+            </div>
+        `;
+        document.querySelector('#admin-open-orders')?.addEventListener('click', () => loadAdminView('orders'));
+        return;
+    }
     document.querySelector('#orders-view').innerHTML = `<div class="center-loading"><div class="spinner"></div><p>${t('orderLoading')}</p></div>`;
     try {
         const data = await api('/orders');
@@ -1782,6 +1957,19 @@ async function loadOrder(orderId) {
     showView('orders');
     currentView = 'order-detail';
     currentOrderId = orderId;
+    recordInternalHistory({ view: 'order-detail', orderId: Number(orderId) });
+    if (isAdminUser()) {
+        document.querySelector('#orders-view').innerHTML = `
+            <div class="empty-state cart-empty">
+                <div class="empty-icon">🛡️</div>
+                <h1>${t('adminPurchaseBlockedShort')}</h1>
+                <p>${escapeHtml(t('adminPurchaseBlocked'))}</p>
+                <button class="button" id="admin-open-orders">${t('adminGoToPanel')}</button>
+            </div>
+        `;
+        document.querySelector('#admin-open-orders')?.addEventListener('click', () => loadAdminView('orders'));
+        return;
+    }
     document.querySelector('#orders-view').innerHTML = `<div class="center-loading"><div class="spinner"></div><p>${t('orderDetailsLoading')}</p></div>`;
     try {
         const data = await api('/orders/' + orderId);
@@ -2393,6 +2581,7 @@ async function loadAdminView(section = currentAdminSection) {
     if (!sections.some(item => item.id === section)) section = sections[0]?.id || 'overview';
     currentAdminSection = section;
     showView('admin');
+    recordInternalHistory({ view: 'admin', adminSection: section });
     setLoading('#admin-view');
 
     const endpoints = {
@@ -2620,6 +2809,14 @@ document.querySelector('#theme-toggle').addEventListener('click', () => {
 });
 updateThemeButton();
 
+function setLanguageMenuOpen(open) {
+    const menu = document.querySelector('#language-menu');
+    const toggle = document.querySelector('#language-toggle');
+    if (!menu || !toggle) return;
+    menu.classList.toggle('hidden', !open);
+    toggle.setAttribute('aria-expanded', String(open));
+}
+
 function updateLanguageChrome() {
     document.documentElement.lang = currentLanguage;
     document.documentElement.dir = currentLanguage === 'ar' ? 'rtl' : 'ltr';
@@ -2630,16 +2827,25 @@ function updateLanguageChrome() {
     document.querySelector('#nav-home').textContent = t('navHome');
     document.querySelector('#nav-products').textContent = t('navProducts');
     document.querySelector('#nav-cart-label').textContent = t('navCart');
-    const languageSelect = document.querySelector('#language-select');
-    if (languageSelect) {
-        languageSelect.value = currentLanguage;
-        languageSelect.setAttribute('aria-label', t('chooseLanguage'));
-        const arabicOption = languageSelect.querySelector('option[value="ar"]');
-        const englishOption = languageSelect.querySelector('option[value="en"]');
-        if (arabicOption) arabicOption.textContent = 'العربية';
-        if (englishOption) englishOption.textContent = 'English';
+    const languageToggle = document.querySelector('#language-toggle');
+    const languageCurrent = document.querySelector('#language-current');
+    const languageMenu = document.querySelector('#language-menu');
+    if (languageToggle) {
+        languageToggle.setAttribute('aria-label', t('chooseLanguage'));
+    }
+    if (languageCurrent) {
+        languageCurrent.textContent = currentLanguage === 'en' ? 'English' : 'العربية';
+    }
+    if (languageMenu) {
+        languageMenu.setAttribute('aria-label', t('chooseLanguage'));
+        languageMenu.querySelectorAll('.language-option').forEach(option => {
+            const selected = option.dataset.lang === currentLanguage;
+            option.classList.toggle('active', selected);
+            option.setAttribute('aria-selected', String(selected));
+        });
     }
     document.querySelector('#main-nav').setAttribute('aria-label', t('mainNavigation'));
+    updateHistoryButtons();
     updateThemeButton();
     updateBackgroundSettingsLabels();
     renderAssistantWidget();
@@ -2658,11 +2864,26 @@ function refreshCurrentView() {
     return loadProducts();
 }
 
-document.querySelector('#language-select').addEventListener('change', event => {
-    currentLanguage = event.target.value === 'en' ? 'en' : 'ar';
-    localStorage.setItem(LANGUAGE_STORAGE_KEY, currentLanguage);
-    updateLanguageChrome();
-    refreshCurrentView();
+document.querySelector('#nav-history-back')?.addEventListener('click', () => navigateInternalHistory(-1));
+document.querySelector('#nav-history-forward')?.addEventListener('click', () => navigateInternalHistory(1));
+
+document.querySelector('#language-toggle')?.addEventListener('click', event => {
+    event.stopPropagation();
+    const menu = document.querySelector('#language-menu');
+    if (!menu) return;
+    setLanguageMenuOpen(menu.classList.contains('hidden'));
+});
+
+document.querySelectorAll('#language-menu .language-option').forEach(option => {
+    option.addEventListener('click', () => {
+        const nextLanguage = option.dataset.lang === 'en' ? 'en' : 'ar';
+        setLanguageMenuOpen(false);
+        if (nextLanguage === currentLanguage) return;
+        currentLanguage = nextLanguage;
+        localStorage.setItem(LANGUAGE_STORAGE_KEY, currentLanguage);
+        updateLanguageChrome();
+        refreshCurrentView();
+    });
 });
 updateLanguageChrome();
 
@@ -2683,6 +2904,7 @@ applyBackgroundSettings();
 
 document.addEventListener('click', event => {
     if (!event.target.closest('#search-form')) hideSearchResults();
+    if (!event.target.closest('#language-selector')) setLanguageMenuOpen(false);
 });
 
 document.addEventListener('click', event => {
@@ -2696,6 +2918,7 @@ document.addEventListener('click', event => {
 
 document.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
+        setLanguageMenuOpen(false);
         document.querySelector('#main-nav').classList.remove('open');
         document.querySelector('#menu-button').setAttribute('aria-expanded', 'false');
         if (assistantOpen) {
@@ -2910,7 +3133,7 @@ function renderAssistantMessagesHtml() {
                             </small>
                             <div class="assistant-rec-actions">
                                 <button type="button" class="button button-secondary button-small" data-assistant-view="${product.id}">${t('assistantViewProduct')}</button>
-                                <button type="button" class="button button-small" data-assistant-add="${product.id}" ${product.quantity > 0 ? '' : 'disabled'}>${t('assistantAddCart')}</button>
+                                <button type="button" class="button button-small" data-assistant-add="${product.id}" ${product.quantity > 0 && !isAdminUser() ? '' : 'disabled'} title="${escapeHtml(isAdminUser() ? t('adminPurchaseBlockedShort') : t('assistantAddCart'))}">${isAdminUser() ? t('adminPurchaseBlockedShort') : t('assistantAddCart')}</button>
                             </div>
                         </div>
                     </article>
@@ -3080,6 +3303,10 @@ async function initialize() {
         return;
     }
     await loadProducts();
+    if (isAdminUser()) {
+        renderCartCount({ items: [] });
+        return;
+    }
     try {
         renderCartCount(await api('/cart'));
     } catch (_) {}

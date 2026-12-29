@@ -49,6 +49,19 @@ class User extends Authenticatable
         return $this->hasMany(Address::class);
     }
 
+    public function isAdmin(): bool
+    {
+        if ((bool) $this->is_primary_admin) {
+            return true;
+        }
+
+        if ($this->relationLoaded('role')) {
+            return $this->role?->name === 'admin';
+        }
+
+        return $this->role()->where('name', 'admin')->exists();
+    }
+
     public function hasPermission(string $permission): bool
     {
         return $this->role()

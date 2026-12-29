@@ -606,4 +606,53 @@ class ExampleTest extends TestCase
             ->getJson("/api/orders/{$orderId}")
             ->assertForbidden();
     }
+
+    public function test_admin_is_forbidden_from_cart_orders_and_checkout_while_keeping_admin_access(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $admin = User::where('email', 'admin@example.com')->firstOrFail();
+        $customer = User::where('email', 'customer@example.com')->firstOrFail();
+        $product = Product::where('quantity', '>', 0)->firstOrFail();
+
+        $this->withSession([])->postJson('/api/login', [
+            'email' => 'admin@example.com',
+            'password' => 'AdminDemo2026!',
+        ])
+            ->assertOk()
+            ->assertJsonPath('user.is_admin', true);
+
+        $this->actingAs($admin)->getJson('/api/cart')->assertForbidden();
+        $this->actingAs($admin)->postJson("/api/cart/{$product->id}", ['quantity' => 1])->assertForbidden();
+        $this->actingAs($admin)->patchJson("/api/cart/{$product->id}", ['quantity' => 1])->assertForbidden();
+        $this->actingAs($admin)->deleteJson("/api/cart/{$product->id}")->assertForbidden();
+        $this->actingAs($admin)->postJson('/api/coupons/apply', ['code' => 'YT10'])->assertForbidden();
+        $this->actingAs($admin)->getJson('/api/orders')->assertForbidden();
+        $this->actingAs($admin)->postJson('/api/checkout', [
+            'recipient_name' => 'Admin Test',
+            'phone' => '777000111',
+            'city' => 'Sanaa',
+            'address_line' => 'Test street',
+            'payment_method' => 'cash',
+        ])->assertForbidden();
+
+        // Admin retains all administration permissions.
+        $this->actingAs($admin)->getJson('/api/admin/dashboard')->assertOk();
+        $this->actingAs($admin)->getJson('/api/admin/orders')->assertOk();
+        $this->actingAs($admin)->getJson('/api/admin/products')->assertOk();
+
+        // Customer creates an order and admin is forbidden from personal order view.
+        $checkout = $this->actingAs($customer)
+            ->withSession(['cart' => [(string) $product->id => 1]])
+            ->postJson('/api/checkout', [
+                'recipient_name' => 'Customer Order',
+                'phone' => '777000222',
+                'city' => 'Sanaa',
+                'address_line' => 'Customer street',
+                'payment_method' => 'cash',
+            ])
+            ->assertCreated();
+        $orderId = $checkout->json('order.id');
+
+        $this->actingAs($admin)->getJson("/api/orders/{$orderId}")->assertForbidden();
+    }
 }
